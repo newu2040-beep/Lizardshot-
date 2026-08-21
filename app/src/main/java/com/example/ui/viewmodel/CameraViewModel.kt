@@ -62,24 +62,45 @@ data class CameraUiState(
     val recordingDurationMs: Long = 0L,
     val countdownSeconds: Int = 0,
     val resolution: String = "4K",
-    val supportedResolutions: List<String> = listOf("4K", "1080p", "720p"),
+    val supportedResolutions: List<String> = listOf("4K", "1080p", "720p", "480p"),
     val frameRate: Int = 60,
-    val supportedFrameRates: List<Int> = listOf(24, 30, 60),
+    val supportedFrameRates: List<Int> = listOf(60, 30, 24),
+    val videoBitrate: String = "High (35 Mbps)",
     val zoomRatio: Float = 1.0f,
-    val maxZoomRatio: Float = 5.0f,
-    val minZoomRatio: Float = 1.0f,
+    val maxZoomRatio: Float = 10.0f,
+    val minZoomRatio: Float = 0.5f,
     val isFlashOn: Boolean = false,
     val isStabilizationOn: Boolean = true,
     val isGridOn: Boolean = true,
     val isLevelOn: Boolean = true,
     val isFocusLocked: Boolean = false,
-    val audioQuality: String = "High",
+    val audioQuality: String = "High Fidelity (256 kbps)",
+    val audioChannels: String = "Stereo (2 Ch)",
+    val audioSampleRate: String = "48 kHz (Broadcast)",
+    val windNoiseReduction: Boolean = true,
+    val shutterSound: Boolean = true,
+    val shutterSoundType: String = "dslr_pro",
+    val hdrVideoEnabled: Boolean = false,
     val lensFacing: Int = CameraSelector.LENS_FACING_BACK,
     val timerDuration: Int = 0, // 0 = off, 3, 5, 10
     val selectedFilter: String = "None",
     val aspectRatio: String = "16:9",
     val statusMessage: String? = null,
-    val lastRecordedProject: ProjectEntity? = null
+    val hardwareWarning: String? = null,
+    val lastRecordedProject: ProjectEntity? = null,
+    // Exposure compensation & brightness control
+    val exposureIndex: Int = 0,
+    val minExposureIndex: Int = -4,
+    val maxExposureIndex: Int = 4,
+    val exposureStep: Float = 0.5f,
+    val exposureEv: Float = 0.0f,
+    val isExposureSupported: Boolean = true,
+    // Color Temperature / White Balance control (2500K to 8500K, default 5500K neutral daylight)
+    val colorTemperatureKelvin: Int = 5500,
+    // Video Audio Recording toggle (Microphone status)
+    val isAudioRecordingEnabled: Boolean = true,
+    // Active Pro adjustment drawer / slider mode: null, "exposure", "temperature", "zoom", "filters"
+    val activeControlPanel: String? = null
 )
 
 class CameraViewModel(application: Application) : AndroidViewModel(application) {
@@ -115,10 +136,17 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.value = _uiState.value.copy(
                     resolution = settings.resolution,
                     frameRate = settings.frameRate,
+                    videoBitrate = settings.videoBitrate,
                     isStabilizationOn = settings.stabilizationEnabled,
                     isGridOn = settings.gridEnabled,
                     isLevelOn = settings.levelEnabled,
                     audioQuality = settings.audioQuality,
+                    audioChannels = settings.audioChannels,
+                    audioSampleRate = settings.audioSampleRate,
+                    windNoiseReduction = settings.windNoiseReduction,
+                    shutterSound = settings.shutterSound,
+                    shutterSoundType = settings.shutterSoundType,
+                    hdrVideoEnabled = settings.hdrVideoEnabled,
                     timerDuration = settings.timerDurationSeconds,
                     selectedFilter = settings.selectedFilter,
                     aspectRatio = settings.activeAspectRatio
@@ -150,6 +178,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.value = _uiState.value.copy(resolution = res)
         viewModelScope.launch {
             settingsDataStore.updateResolution(res)
+            checkAndAlertHardwareWarning(res, _uiState.value.frameRate, _uiState.value.videoBitrate)
         }
     }
 
@@ -157,13 +186,122 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.value = _uiState.value.copy(frameRate = fps)
         viewModelScope.launch {
             settingsDataStore.updateFrameRate(fps)
+            checkAndAlertHardwareWarning(_uiState.value.resolution, fps, _uiState.value.videoBitrate)
         }
     }
 
+    fun setVideoBitrate(bitrate: String) {
+        _uiState.value = _uiState.value.copy(videoBitrate = bitrate)
+        viewModelScope.launch {
+            settingsDataStore.updateVideoBitrate(bitrate)
+            checkAndAlertHardwareWarning(_uiState.value.resolution, _uiState.value.frameRate, bitrate)
+        }
+    }
+
+    private fun checkAndAlertHardwareWarning(res: String, fps: Int, bitrate: String) {
+        val warning = CameraCapabilityHelper.checkHardwareCompatibilityWarning(res, fps, bitrate, cameraInfo)
+        _uiState.value = _uiState.value.copy(hardwareWarning = warning)
+        if (warning != null) {
+            com.example.util.NotificationHelper.showHardwareWarningNotification(
+                getApplication(),
+                "⚠️ Lizardshot Hardware Warning",
+                "$res @ ${fps}fps ($bitrate): $warning"
+            )
+        }
+    }
+
+    fun updateCameraInfo(info: CameraInfo) {
+        cameraInfo = info
+        try {
+            val exposureState = info.exposureState
+            val range = exposureState.exposureCompensationRange
+            val step = exposureState.exposureCompensationStep.toFloat()
+            val supported = exposureState.isExposureCompensationSupported
+            val minIdx = if (range.lower != range.upper) range.lower else -4
+            val maxIdx = if (range.lower != range.upper) range.upper else 4
+            val currentIdx = exposureState.exposureCompensationIndex
+            val safeStep = if (step > 0f) step else 0.5f
+            _uiState.value = _uiState.value.copy(
+                minExposureIndex = minIdx,
+                maxExposureIndex = maxIdx,
+                exposureStep = safeStep,
+                exposureIndex = currentIdx,
+                exposureEv = currentIdx * safeStep,
+                isExposureSupported = supported
+            )
+        } catch (e: Exception) {
+            Log.e("CameraVM", "Error reading exposure state", e)
+        }
+    }
+
+    fun setExposureIndex(index: Int) {
+        val clamped = index.coerceIn(_uiState.value.minExposureIndex, _uiState.value.maxExposureIndex)
+        val ev = clamped * _uiState.value.exposureStep
+        _uiState.value = _uiState.value.copy(
+            exposureIndex = clamped,
+            exposureEv = ev
+        )
+        try {
+            cameraControl?.setExposureCompensationIndex(clamped)
+        } catch (e: Exception) {
+            Log.e("CameraVM", "Error applying exposure index", e)
+        }
+    }
+
+    fun setExposureEv(targetEv: Float) {
+        val step = if (_uiState.value.exposureStep > 0f) _uiState.value.exposureStep else 0.5f
+        val index = Math.round(targetEv / step)
+        setExposureIndex(index)
+    }
+
+    fun resetExposure() {
+        setExposureIndex(0)
+    }
+
+    fun setColorTemperature(kelvin: Int) {
+        val clamped = kelvin.coerceIn(2500, 8500)
+        _uiState.value = _uiState.value.copy(colorTemperatureKelvin = clamped)
+    }
+
+    fun resetColorTemperature() {
+        _uiState.value = _uiState.value.copy(colorTemperatureKelvin = 5500)
+    }
+
+    fun toggleAudioRecording() {
+        val newState = !_uiState.value.isAudioRecordingEnabled
+        _uiState.value = _uiState.value.copy(isAudioRecordingEnabled = newState)
+        showStatus(if (newState) "Audio Recording Active 🎙️" else "Audio Muted 🔇")
+    }
+
+    fun setAudioRecordingEnabled(enabled: Boolean) {
+        _uiState.value = _uiState.value.copy(isAudioRecordingEnabled = enabled)
+    }
+
+    fun setActiveControlPanel(panel: String?) {
+        _uiState.value = _uiState.value.copy(
+            activeControlPanel = if (_uiState.value.activeControlPanel == panel) null else panel
+        )
+    }
+
+    fun setShutterSoundType(typeId: String) {
+        _uiState.value = _uiState.value.copy(shutterSoundType = typeId)
+        viewModelScope.launch {
+            settingsDataStore.updateShutterSoundType(typeId)
+        }
+        com.example.util.ShutterSoundHelper.playShutterSound(getApplication(), typeId)
+    }
+
     fun setZoom(ratio: Float) {
-        val clamped = ratio.coerceIn(_uiState.value.minZoomRatio, _uiState.value.maxZoomRatio)
-        _uiState.value = _uiState.value.copy(zoomRatio = clamped)
-        cameraControl?.setZoomRatio(clamped)
+        val rounded = (Math.round(ratio * 10f) / 10f).coerceIn(_uiState.value.minZoomRatio, _uiState.value.maxZoomRatio)
+        _uiState.value = _uiState.value.copy(zoomRatio = rounded)
+        try {
+            val minZ = cameraInfo?.zoomState?.value?.minZoomRatio ?: 0.5f
+            val maxZ = cameraInfo?.zoomState?.value?.maxZoomRatio ?: 10.0f
+            val deviceClamped = rounded.coerceIn(minZ, maxZ)
+            cameraControl?.setZoomRatio(deviceClamped)
+        } catch (e: Exception) {
+            Log.e("CameraVM", "Error applying zoom", e)
+        }
     }
 
     fun toggleFlash() {
@@ -277,6 +415,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
             countdownJob = viewModelScope.launch {
                 for (i in timer downTo 1) {
                     _uiState.value = _uiState.value.copy(countdownSeconds = i)
+                    com.example.util.ShutterSoundHelper.playShutterSound(context, "subtle_snap")
                     delay(1000)
                 }
                 _uiState.value = _uiState.value.copy(countdownSeconds = 0)
@@ -303,7 +442,30 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         val outputOptions = FileOutputOptions.Builder(videoFile).build()
 
         try {
-            val pending = capture.output.prepareRecording(context, outputOptions)
+            if (_uiState.value.shutterSound) {
+                com.example.util.ShutterSoundHelper.playShutterSound(
+                    context,
+                    _uiState.value.shutterSoundType,
+                    isVideoStart = true
+                )
+            }
+
+            val hasAudioPerm = ContextCompat.checkSelfPermission(
+                context,
+                android.Manifest.permission.RECORD_AUDIO
+            ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+
+            val prepare = capture.output.prepareRecording(context, outputOptions)
+            val pending = if (_uiState.value.isAudioRecordingEnabled && hasAudioPerm) {
+                try {
+                    prepare.withAudioEnabled()
+                } catch (e: SecurityException) {
+                    Log.e("CameraVM", "Audio permission missing", e)
+                    prepare
+                }
+            } else {
+                prepare
+            }
             
             val recording = pending.start(ContextCompat.getMainExecutor(context)) { recordEvent ->
                 when (recordEvent) {
@@ -360,6 +522,13 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun stopRecording() {
+        if (_uiState.value.shutterSound) {
+            com.example.util.ShutterSoundHelper.playShutterSound(
+                getApplication(),
+                _uiState.value.shutterSoundType,
+                isVideoStop = true
+            )
+        }
         activeRecording?.stop()
         activeRecording = null
         timerJob?.cancel()
@@ -422,6 +591,15 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
         val capture = imageCapture ?: run {
             showStatus("Camera not ready for photo")
             return
+        }
+
+        if (_uiState.value.shutterSound) {
+            com.example.util.ShutterSoundHelper.playShutterSound(
+                context,
+                _uiState.value.shutterSoundType,
+                isVideoStart = false,
+                isVideoStop = false
+            )
         }
 
         val outputDir = context.getExternalFilesDir(Environment.DIRECTORY_PICTURES) ?: context.filesDir

@@ -51,40 +51,7 @@ import com.example.ui.theme.PastelTextPrimary
 import com.example.ui.theme.PastelTextSecondary
 import com.example.ui.theme.PastelTextTertiary
 
-@Composable
-fun FreeCrownBadge(
-    modifier: Modifier = Modifier,
-    onClick: () -> Unit = {}
-) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color(0xFFFFF7DF))
-            .border(1.dp, Color(0xFFFFE58F), RoundedCornerShape(16.dp))
-            .clickable(onClick = onClick)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
-            .testTag("free_crown_badge"),
-        contentAlignment = Alignment.Center
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Icon(
-                imageVector = Icons.Default.Star,
-                contentDescription = "100% Free",
-                tint = AccentGold,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = "100% Free",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFF996B00)
-            )
-        }
-    }
-}
+
 
 @Composable
 fun LizardshotAppLogo(

@@ -33,6 +33,7 @@ import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.outlined.Photo
@@ -69,7 +70,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.ProjectEntity
-import com.example.ui.components.FreeCrownBadge
 import com.example.ui.theme.AccentRed
 import com.example.ui.viewmodel.ProjectFilterTab
 import com.example.ui.viewmodel.ProjectsViewModel
@@ -141,7 +141,17 @@ fun ProjectsScreen(
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
-                FreeCrownBadge(onClick = onOpenSettings)
+                IconButton(
+                    onClick = onOpenSettings,
+                    modifier = Modifier.testTag("projects_settings_btn")
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Settings,
+                        contentDescription = "Settings",
+                        tint = MaterialTheme.colorScheme.onBackground,
+                        modifier = Modifier.size(24.dp)
+                    )
+                }
             }
         }
 

@@ -48,7 +48,7 @@ object NotificationHelper {
         )
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.img_lizardshot_app_icon)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle(title)
             .setContentText(message)
             .setStyle(NotificationCompat.BigTextStyle().bigText(message))
@@ -59,6 +59,43 @@ object NotificationHelper {
         try {
             val notificationManager = NotificationManagerCompat.from(context)
             val notificationId = (System.currentTimeMillis() % 10000).toInt()
+            notificationManager.notify(notificationId, builder.build())
+        } catch (e: SecurityException) {
+            // Permission might be denied
+        } catch (e: Exception) {
+            // Log error
+        }
+    }
+
+    fun showHardwareWarningNotification(
+        context: Context,
+        title: String,
+        message: String
+    ) {
+        createNotificationChannel(context)
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
+        }
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            1,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val builder = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setContentTitle(title)
+            .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(true)
+
+        try {
+            val notificationManager = NotificationManagerCompat.from(context)
+            val notificationId = (System.currentTimeMillis() % 10000 + 20000).toInt()
             notificationManager.notify(notificationId, builder.build())
         } catch (e: SecurityException) {
             // Permission might be denied

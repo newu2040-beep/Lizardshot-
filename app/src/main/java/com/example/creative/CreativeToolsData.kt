@@ -96,6 +96,84 @@ object CreativeToolsData {
             previewColorEnd = Color(0xFFA0A0A0)
         ),
         ColorFilterPreset(
+            name = "Cyberpunk",
+            label = "Cyber Neon",
+            description = "Electric magenta highlights and high-voltage cyan glow",
+            previewColorStart = Color(0xFFFF007F),
+            previewColorEnd = Color(0xFF00F0FF),
+            matrix = floatArrayOf(
+                1.4f, 0f, 0.2f, 0f, 25f,
+                0f, 0.9f, 0.3f, 0f, 5f,
+                0.2f, 0.1f, 1.5f, 0f, 35f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "GoldenHour",
+            label = "Golden Hour",
+            description = "Rich warm sunset amber glow with soft luminous highlights",
+            previewColorStart = Color(0xFFFFB300),
+            previewColorEnd = Color(0xFFFF6F00),
+            matrix = floatArrayOf(
+                1.35f, 0.05f, 0f, 0f, 25f,
+                0.05f, 1.15f, 0f, 0f, 15f,
+                0f, 0f, 0.75f, 0f, -10f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "Emerald",
+            label = "Emerald Forest",
+            description = "Lush botanical greens with deep cinematic shadows",
+            previewColorStart = Color(0xFF2E7D32),
+            previewColorEnd = Color(0xFF81C784),
+            matrix = floatArrayOf(
+                0.85f, 0f, 0f, 0f, 0f,
+                0.1f, 1.35f, 0.1f, 0f, 20f,
+                0f, 0.1f, 1.05f, 0f, 10f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "PastelSakura",
+            label = "Pastel Sakura",
+            description = "Delicate cherry blossom pinks and dreamy soft whites",
+            previewColorStart = Color(0xFFFF80AB),
+            previewColorEnd = Color(0xFFFFF9C4),
+            matrix = floatArrayOf(
+                1.25f, 0.05f, 0.1f, 0f, 20f,
+                0.05f, 1.05f, 0.05f, 0f, 10f,
+                0.1f, 0.05f, 1.25f, 0f, 25f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "TealOrange",
+            label = "Teal & Orange",
+            description = "Hollywood blockbuster cinematic grade with complementary contrast",
+            previewColorStart = Color(0xFF00838F),
+            previewColorEnd = Color(0xFFFF8A65),
+            matrix = floatArrayOf(
+                1.3f, 0f, 0f, 0f, 15f,
+                0f, 1.05f, 0.1f, 0f, 5f,
+                0f, 0.15f, 1.25f, 0f, 20f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "TokyoNight",
+            label = "Tokyo Midnight",
+            description = "Moody midnight indigo shadows with vivid neon accents",
+            previewColorStart = Color(0xFF1A237E),
+            previewColorEnd = Color(0xFFE040FB),
+            matrix = floatArrayOf(
+                1.1f, 0f, 0.3f, 0f, 10f,
+                0f, 0.85f, 0.2f, 0f, -5f,
+                0.2f, 0.1f, 1.45f, 0f, 30f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
             name = "Warm",
             label = "Warm Peach",
             description = "Golden pastel warmth and soft skin tones",
@@ -123,14 +201,40 @@ object CreativeToolsData {
         ),
         ColorFilterPreset(
             name = "Vintage",
-            label = "Vintage Film",
-            description = "Mellow filmic saturation with gentle fade",
+            label = "Vintage 90s",
+            description = "Mellow filmic saturation with gentle fade and analog warmth",
             previewColorStart = Color(0xFFD9B99B),
             previewColorEnd = Color(0xFF947764),
             matrix = floatArrayOf(
                 1.1f, 0.1f, 0f, 0f, 15f,
                 0.05f, 1.0f, 0f, 0f, 10f,
                 0f, 0.1f, 0.85f, 0f, 5f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "Sepia",
+            label = "Sepia 1970s",
+            description = "Timeless rustic monochrome sepia warmth and grain feel",
+            previewColorStart = Color(0xFF6D4C41),
+            previewColorEnd = Color(0xFFFFCC80),
+            matrix = floatArrayOf(
+                0.393f * 1.2f, 0.769f * 1.2f, 0.189f * 1.2f, 0f, 20f,
+                0.349f * 1.1f, 0.686f * 1.1f, 0.168f * 1.1f, 0f, 10f,
+                0.272f * 0.9f, 0.534f * 0.9f, 0.131f * 0.9f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "Sunset",
+            label = "Sunset Violet",
+            description = "Radiant twilight purple and soft peach horizon glow",
+            previewColorStart = Color(0xFF7B1FA2),
+            previewColorEnd = Color(0xFFFF8A80),
+            matrix = floatArrayOf(
+                1.3f, 0f, 0.2f, 0f, 20f,
+                0f, 0.95f, 0.1f, 0f, 5f,
+                0.15f, 0.05f, 1.35f, 0f, 25f,
                 0f, 0f, 0f, 1f, 0f
             )
         ),
@@ -149,8 +253,8 @@ object CreativeToolsData {
         ),
         ColorFilterPreset(
             name = "Cinematic",
-            label = "Cinematic",
-            description = "Teal and orange film curve",
+            label = "Cinematic Slate",
+            description = "High dynamic contrast movie tone curve",
             previewColorStart = Color(0xFF38B2AC),
             previewColorEnd = Color(0xFFED8936),
             matrix = floatArrayOf(
@@ -170,6 +274,19 @@ object CreativeToolsData {
                 0.33f, 0.59f, 0.11f, 0f, 0f,
                 0.33f, 0.59f, 0.11f, 0f, 0f,
                 0.33f, 0.59f, 0.11f, 0f, 0f,
+                0f, 0f, 0f, 1f, 0f
+            )
+        ),
+        ColorFilterPreset(
+            name = "Matcha",
+            label = "Matcha Mood",
+            description = "Subtle earthy sage green and minimalist organic tones",
+            previewColorStart = Color(0xFF689F38),
+            previewColorEnd = Color(0xFFDCEDC8),
+            matrix = floatArrayOf(
+                0.95f, 0.05f, 0f, 0f, 5f,
+                0.05f, 1.25f, 0.05f, 0f, 15f,
+                0f, 0.05f, 0.95f, 0f, 5f,
                 0f, 0f, 0f, 1f, 0f
             )
         ),

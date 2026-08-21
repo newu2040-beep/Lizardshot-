@@ -304,6 +304,24 @@ fun LizardshotApp(
                         },
                         onSetAudioQuality = { qual ->
                             onUpdateSettings { it.updateAudioQuality(qual) }
+                        },
+                        onSetVideoBitrate = { bitrate ->
+                            onUpdateSettings { it.updateVideoBitrate(bitrate) }
+                        },
+                        onSetAudioChannels = { channels ->
+                            onUpdateSettings { it.updateAudioChannels(channels) }
+                        },
+                        onSetAudioSampleRate = { sampleRate ->
+                            onUpdateSettings { it.updateAudioSampleRate(sampleRate) }
+                        },
+                        onToggleWindNoiseReduction = { enabled ->
+                            onUpdateSettings { it.toggleWindNoiseReduction(enabled) }
+                        },
+                        onSetShutterSoundType = { soundType ->
+                            onUpdateSettings { it.updateShutterSoundType(soundType) }
+                        },
+                        onToggleHdrVideo = { enabled ->
+                            onUpdateSettings { it.toggleHdrVideo(enabled) }
                         }
                     )
                 }

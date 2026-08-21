@@ -347,15 +347,38 @@ fun ProjectDetailEditorScreen(
             } else {
                 // Video Player with Inbuilt Media3 ExoPlayer
                 if (hasRealFile && exoPlayer != null) {
-                    AndroidView(
-                        factory = { ctx ->
-                            PlayerView(ctx).apply {
-                                player = exoPlayer
-                                useController = false
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AndroidView(
+                            factory = { ctx ->
+                                PlayerView(ctx).apply {
+                                    player = exoPlayer
+                                    useController = false
+                                }
+                            },
+                            modifier = Modifier.fillMaxSize()
+                        )
+
+                        // Real-time Color Filter Overlay for Video
+                        if (selectedFilter != "None") {
+                            val preset = CreativeToolsData.filterPresets.find {
+                                it.name.equals(selectedFilter, ignoreCase = true)
                             }
-                        },
-                        modifier = Modifier.fillMaxSize()
-                    )
+                            if (preset != null) {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .background(
+                                            Brush.linearGradient(
+                                                colors = listOf(
+                                                    preset.previewColorStart.copy(alpha = 0.30f),
+                                                    preset.previewColorEnd.copy(alpha = 0.22f)
+                                                )
+                                            )
+                                        )
+                                )
+                            }
+                        }
+                    }
                 } else {
                     Image(
                         painter = painterResource(id = drawableRes),

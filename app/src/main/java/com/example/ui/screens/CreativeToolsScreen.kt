@@ -31,8 +31,10 @@ import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RocketLaunch
 import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -58,7 +60,6 @@ import com.example.R
 import com.example.creative.ColorFilterPreset
 import com.example.creative.CreativeToolsData
 import com.example.creative.VideoTemplate
-import com.example.ui.components.FreeCrownBadge
 import com.example.ui.components.SegmentedModeTabs
 import com.example.ui.theme.LizardshotHeroGradient
 
@@ -104,7 +105,17 @@ fun CreativeToolsScreen(
                 )
             }
 
-            FreeCrownBadge(onClick = onOpenSettings)
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.testTag("creative_settings_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
 
         // Category Switcher (Templates / Filters / Effects)

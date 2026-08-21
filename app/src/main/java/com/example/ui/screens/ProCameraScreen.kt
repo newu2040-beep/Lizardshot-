@@ -19,8 +19,10 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -43,28 +45,38 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AspectRatio
 import androidx.compose.material.icons.filled.BatteryChargingFull
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Cameraswitch
-import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.ColorLens
+import androidx.compose.material.icons.filled.Exposure
 import androidx.compose.material.icons.filled.FlashOff
 import androidx.compose.material.icons.filled.FlashOn
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.GridOn
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.filled.MicOff
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Stop
+import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.Tv
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.filled.WbSunny
+import androidx.compose.material.icons.filled.ZoomIn
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Videocam
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -72,6 +84,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -115,6 +129,8 @@ import com.example.ui.theme.LizardshotPrimaryGradient
 import com.example.ui.viewmodel.CameraUiState
 import com.example.ui.viewmodel.CameraViewModel
 import com.example.ui.viewmodel.CaptureMode
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -202,10 +218,10 @@ fun ProCameraScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 16.dp, vertical = 6.dp),
+                .padding(horizontal = 14.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
-            // Top Bar
+            // Top App Bar
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -232,43 +248,68 @@ fun ProCameraScreen(
                     color = MaterialTheme.colorScheme.primaryContainer
                 ) {
                     Row(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Icon(
                             imageVector = Icons.Default.AspectRatio,
                             contentDescription = "Aspect Ratio",
                             tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(16.dp)
+                            modifier = Modifier.size(15.dp)
                         )
                         Text(
                             text = uiState.aspectRatio,
-                            fontSize = 13.sp,
+                            fontSize = 12.sp,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
                 }
 
-                IconButton(
-                    onClick = onOpenSettings,
-                    modifier = Modifier.testTag("camera_settings_btn")
+                // Top Controls: Timer, HDR, Settings
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = "Settings",
-                        tint = MaterialTheme.colorScheme.onBackground
-                    )
+                    // Timer Button
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { viewModel.cycleTimer() }
+                            .testTag("camera_timer_toggle"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (uiState.timerDuration > 0) AccentGold else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = if (uiState.timerDuration > 0) "${uiState.timerDuration}s" else "Timer",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (uiState.timerDuration > 0) Color.Black else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp)
+                        )
+                    }
+
+                    // Settings Button
+                    IconButton(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.testTag("camera_settings_btn")
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onBackground
+                        )
+                    }
                 }
             }
 
-            // Mode Selector Pill (Video / Photo)
+            // Mode Selector: Video vs Photo (only when not recording)
             if (!uiState.isRecording) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 40.dp, vertical = 2.dp)
+                        .padding(horizontal = 32.dp, vertical = 2.dp)
                 ) {
                     SegmentedModeTabs(
                         selectedTab = if (uiState.captureMode == CaptureMode.VIDEO) "Video" else "Photo",
@@ -285,14 +326,14 @@ fun ProCameraScreen(
                 }
             }
 
-            // Camera Viewfinder Canvas / Container with Ratio Masking
+            // Camera Viewfinder Canvas / Container with Ratio Masking & Live Color Temperature / Exposure Overlays
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
                     .weight(1f)
-                    .clip(RoundedCornerShape(26.dp))
+                    .clip(RoundedCornerShape(24.dp))
                     .background(Color.Black)
-                    .shadow(8.dp, RoundedCornerShape(26.dp)),
+                    .shadow(8.dp, RoundedCornerShape(24.dp)),
                 contentAlignment = Alignment.Center
             ) {
                 // Aspect Ratio Masking Box
@@ -361,7 +402,7 @@ fun ProCameraScreen(
                                         )
 
                                         viewModel.cameraControl = camera.cameraControl
-                                        viewModel.cameraInfo = camera.cameraInfo
+                                        viewModel.updateCameraInfo(camera.cameraInfo)
                                     } catch (e: Exception) {
                                         Log.e("ProCamera", "Binding failed", e)
                                     }
@@ -389,6 +430,81 @@ fun ProCameraScreen(
                         )
                     }
 
+                    // Live Exposure Brightness Compensation Overlay Simulation
+                    if (uiState.exposureEv != 0f) {
+                        val ev = uiState.exposureEv
+                        val isBright = ev > 0f
+                        val alpha = if (isBright) {
+                            (ev / 4f * 0.35f).coerceIn(0f, 0.42f)
+                        } else {
+                            (abs(ev) / 4f * 0.55f).coerceIn(0f, 0.65f)
+                        }
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .background(if (isBright) Color.White.copy(alpha = alpha) else Color.Black.copy(alpha = alpha))
+                        )
+                    }
+
+                    // Live Color Temperature Kelvin Overlay (Warm Golden Sunset / Cool Ice Blue)
+                    if (uiState.colorTemperatureKelvin != 5500) {
+                        val k = uiState.colorTemperatureKelvin
+                        if (k > 5500) {
+                            // Warm Golden Amber Tint
+                            val factor = ((k - 5500) / 3000f).coerceIn(0f, 1f)
+                            val alpha = (factor * 0.34f).coerceIn(0f, 0.38f)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color(0xFFFF9800).copy(alpha = alpha * 1.1f),
+                                                Color(0xFFFF5722).copy(alpha = alpha * 0.75f)
+                                            )
+                                        )
+                                    )
+                            )
+                        } else {
+                            // Cool Cyan Ice Tint
+                            val factor = ((5500 - k) / 3000f).coerceIn(0f, 1f)
+                            val alpha = (factor * 0.34f).coerceIn(0f, 0.38f)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(
+                                                Color(0xFF00B4D8).copy(alpha = alpha * 1.1f),
+                                                Color(0xFF0077B6).copy(alpha = alpha * 0.75f)
+                                            )
+                                        )
+                                    )
+                            )
+                        }
+                    }
+
+                    // Live Filter Gradient / Shader Overlay
+                    if (uiState.selectedFilter != "None") {
+                        val filterPreset = com.example.creative.CreativeToolsData.filterPresets.find {
+                            it.name.equals(uiState.selectedFilter, ignoreCase = true)
+                        }
+                        if (filterPreset != null) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.linearGradient(
+                                            colors = listOf(
+                                                filterPreset.previewColorStart.copy(alpha = 0.30f),
+                                                filterPreset.previewColorEnd.copy(alpha = 0.22f)
+                                            )
+                                        )
+                                    )
+                            )
+                        }
+                    }
+
                     // Grid 3x3 Overlay
                     if (uiState.isGridOn) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -406,7 +522,7 @@ fun ProCameraScreen(
 
                     // Digital Horizon Level Indicator
                     if (uiState.isLevelOn) {
-                        val isLevel = kotlin.math.abs(rollAngle) < 1.5f
+                        val isLevel = abs(rollAngle) < 1.5f
                         val levelColor = if (isLevel) AccentGreen else Color.White.copy(alpha = 0.8f)
 
                         Box(
@@ -453,31 +569,124 @@ fun ProCameraScreen(
                     }
                 }
 
-                // Top Info Badge (4K | 60fps & Recording status with Pause indicator)
+                // Top Viewfinder HUD Strip (Resolution, Live EV Pill, Live Temp Pill, Live Mic Pill, Timer/Status)
                 Row(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .padding(14.dp),
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Resolution, FPS & Ratio Pill
+                    // Left: Format & FPS Pill
                     Box(
                         modifier = Modifier
                             .clip(RoundedCornerShape(12.dp))
                             .background(Color.Black.copy(alpha = 0.65f))
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                            .padding(horizontal = 8.dp, vertical = 4.dp)
                     ) {
                         Text(
-                            text = "${uiState.resolution} • ${uiState.frameRate}fps • ${uiState.aspectRatio}",
+                            text = "${uiState.resolution} • ${uiState.frameRate}fps",
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                     }
 
-                    // Recording indicator or battery status
+                    // Center Interactive Status Badges (EV, Temp, Audio Mic)
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp)
+                    ) {
+                        // Live Exposure EV Pill
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.setActiveControlPanel("exposure") }
+                                .testTag("hud_exposure_pill"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (uiState.activeControlPanel == "exposure") Color(0xFFFFB74D) else Color.Black.copy(alpha = 0.65f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.WbSunny,
+                                    contentDescription = "EV Brightness",
+                                    tint = if (uiState.activeControlPanel == "exposure") Color.Black else AccentGold,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${if (uiState.exposureEv >= 0) "+" else ""}${"%.1f".format(uiState.exposureEv)} EV",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (uiState.activeControlPanel == "exposure") Color.Black else Color.White
+                                )
+                            }
+                        }
+
+                        // Live Color Temperature Kelvin Pill
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.setActiveControlPanel("temperature") }
+                                .testTag("hud_temperature_pill"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (uiState.activeControlPanel == "temperature") Color(0xFF80D8FF) else Color.Black.copy(alpha = 0.65f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Thermostat,
+                                    contentDescription = "WB Temperature",
+                                    tint = if (uiState.activeControlPanel == "temperature") Color.Black else Color(0xFF80D8FF),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = "${uiState.colorTemperatureKelvin}K",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (uiState.activeControlPanel == "temperature") Color.Black else Color.White
+                                )
+                            }
+                        }
+
+                        // Live Audio Mic Recording Pill
+                        Surface(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { viewModel.toggleAudioRecording() }
+                                .testTag("hud_audio_mic_pill"),
+                            shape = RoundedCornerShape(12.dp),
+                            color = if (uiState.isAudioRecordingEnabled) AccentGreen.copy(alpha = 0.85f) else AccentRed.copy(alpha = 0.85f)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(
+                                    imageVector = if (uiState.isAudioRecordingEnabled) Icons.Default.Mic else Icons.Default.MicOff,
+                                    contentDescription = "Audio Recording",
+                                    tint = Color.White,
+                                    modifier = Modifier.size(13.dp)
+                                )
+                                Text(
+                                    text = if (uiState.isAudioRecordingEnabled) "MIC ON" else "MUTE",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+
+                    // Right: Recording Timer or Battery
                     if (uiState.isRecording) {
                         val secs = uiState.recordingDurationMs / 1000
                         val mins = secs / 60
@@ -488,12 +697,12 @@ fun ProCameraScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(if (uiState.isPaused) Color(0xFFFF9800) else AccentRed)
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
                                 .testTag("recording_status_badge")
                         ) {
                             Text(
-                                text = if (uiState.isPaused) "⏸ PAUSED $timeStr" else "● REC $timeStr",
-                                fontSize = 12.sp,
+                                text = if (uiState.isPaused) "⏸ $timeStr" else "● $timeStr",
+                                fontSize = 11.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -504,21 +713,21 @@ fun ProCameraScreen(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(12.dp))
                                 .background(Color.Black.copy(alpha = 0.6f))
-                                .padding(horizontal = 8.dp, vertical = 5.dp)
+                                .padding(horizontal = 7.dp, vertical = 4.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
                             ) {
                                 Icon(
                                     imageVector = Icons.Default.BatteryChargingFull,
                                     contentDescription = "Battery",
                                     tint = AccentGreen,
-                                    modifier = Modifier.size(16.dp)
+                                    modifier = Modifier.size(14.dp)
                                 )
                                 Text(
                                     text = "94%",
-                                    fontSize = 11.sp,
+                                    fontSize = 10.sp,
                                     fontWeight = FontWeight.Medium,
                                     color = Color.White
                                 )
@@ -527,22 +736,29 @@ fun ProCameraScreen(
                     }
                 }
 
-                // Right Side Zoom Selector Pill (1x, 2x, 3x)
+                // Right Side Zoom Selector Pill (0.5x, 1x, 2x, 3x, 5x, 10x)
                 Column(
                     modifier = Modifier
                         .align(Alignment.CenterEnd)
-                        .padding(end = 12.dp)
+                        .padding(end = 8.dp)
                         .clip(RoundedCornerShape(20.dp))
-                        .background(Color.Black.copy(alpha = 0.6f))
-                        .padding(vertical = 6.dp, horizontal = 4.dp),
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .padding(vertical = 4.dp, horizontal = 3.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalArrangement = Arrangement.spacedBy(3.dp)
                 ) {
-                    listOf(3.0f to "3x", 2.0f to "2x", 1.0f to "1x").forEach { (zoom, label) ->
-                        val isSelected = uiState.zoomRatio == zoom
+                    listOf(
+                        10.0f to "10x",
+                        5.0f to "5x",
+                        3.0f to "3x",
+                        2.0f to "2x",
+                        1.0f to "1x",
+                        0.5f to ".5x"
+                    ).forEach { (zoom, label) ->
+                        val isSelected = abs(uiState.zoomRatio - zoom) < 0.15f
                         Box(
                             modifier = Modifier
-                                .size(32.dp)
+                                .size(28.dp)
                                 .clip(CircleShape)
                                 .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent)
                                 .clickable { viewModel.setZoom(zoom) }
@@ -551,7 +767,7 @@ fun ProCameraScreen(
                         ) {
                             Text(
                                 text = label,
-                                fontSize = 11.sp,
+                                fontSize = 10.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                                 color = Color.White
                             )
@@ -577,17 +793,65 @@ fun ProCameraScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(4.dp))
+
+            // Pro Quick Mode Tabs (Exposure, Temperature, Zoom, Filters, Audio)
+            QuickAdjustTabs(
+                activePanel = uiState.activeControlPanel,
+                isAudioEnabled = uiState.isAudioRecordingEnabled,
+                onSelectPanel = { viewModel.setActiveControlPanel(it) },
+                onToggleAudio = { viewModel.toggleAudioRecording() }
+            )
+
+            // Dynamic Live Adjustment Drawer / Sliders (accessible both BEFORE and DURING recording!)
+            AnimatedVisibility(
+                visible = uiState.activeControlPanel != null,
+                enter = fadeIn() + expandVertically(),
+                exit = fadeOut() + shrinkVertically()
+            ) {
+                when (uiState.activeControlPanel) {
+                    "exposure" -> {
+                        LiveExposureControlPanel(
+                            exposureEv = uiState.exposureEv,
+                            onExposureChange = { viewModel.setExposureEv(it) },
+                            onStepDown = { viewModel.setExposureEv(uiState.exposureEv - 0.5f) },
+                            onStepUp = { viewModel.setExposureEv(uiState.exposureEv + 0.5f) },
+                            onReset = { viewModel.resetExposure() }
+                        )
+                    }
+                    "temperature" -> {
+                        LiveTemperatureControlPanel(
+                            currentKelvin = uiState.colorTemperatureKelvin,
+                            onKelvinChange = { viewModel.setColorTemperature(it) },
+                            onReset = { viewModel.resetColorTemperature() }
+                        )
+                    }
+                    "zoom" -> {
+                        LiveZoomControlPanel(
+                            zoomRatio = uiState.zoomRatio,
+                            onZoomChange = { viewModel.setZoom(it) }
+                        )
+                    }
+                    "filters" -> {
+                        LiveFilterControlPanel(
+                            selectedFilter = uiState.selectedFilter,
+                            onSelectFilter = { viewModel.setFilter(it) }
+                        )
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
 
             // Pro Manual Controls Deck (6 Cards)
             Column(
                 modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 // Row 1: Resolution, Frame Rate, Ratio
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     CameraControlCard(
                         icon = Icons.Default.Tv,
@@ -629,7 +893,7 @@ fun ProCameraScreen(
                 // Row 2: Grid, Level, Lens Switch
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     CameraControlCard(
                         icon = Icons.Default.GridOn,
@@ -655,13 +919,13 @@ fun ProCameraScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             // Bottom Shutter / Action Controls Deck
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 8.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -675,12 +939,12 @@ fun ProCameraScreen(
                                 if (uiState.isPaused) viewModel.resumeRecording()
                                 else viewModel.pauseRecording()
                             }
-                            .padding(8.dp)
+                            .padding(6.dp)
                             .testTag("camera_pause_resume_button")
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(50.dp)
                                 .shadow(6.dp, RoundedCornerShape(16.dp))
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(if (uiState.isPaused) AccentGreen else Color(0xFFFFB74D)),
@@ -690,10 +954,10 @@ fun ProCameraScreen(
                                 imageVector = if (uiState.isPaused) Icons.Default.PlayArrow else Icons.Default.Pause,
                                 contentDescription = if (uiState.isPaused) "Resume" else "Pause",
                                 tint = Color.White,
-                                modifier = Modifier.size(28.dp)
+                                modifier = Modifier.size(26.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = if (uiState.isPaused) "Resume" else "Pause",
                             fontSize = 11.sp,
@@ -705,7 +969,7 @@ fun ProCameraScreen(
                     // Recording Action 2: Center Stop Button
                     Box(
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(76.dp)
                             .shadow(12.dp, CircleShape, spotColor = AccentRed)
                             .clip(CircleShape)
                             .background(Color.White)
@@ -716,14 +980,14 @@ fun ProCameraScreen(
                         Box(
                             modifier = Modifier
                                 .scale(pulseScale)
-                                .size(56.dp)
+                                .size(54.dp)
                                 .clip(CircleShape)
                                 .background(AccentRed),
                             contentAlignment = Alignment.Center
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(22.dp)
+                                    .size(20.dp)
                                     .clip(RoundedCornerShape(6.dp))
                                     .background(Color.White)
                             )
@@ -736,12 +1000,12 @@ fun ProCameraScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { viewModel.stopRecording() }
-                            .padding(8.dp)
+                            .padding(6.dp)
                             .testTag("camera_finish_button")
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(52.dp)
+                                .size(50.dp)
                                 .shadow(6.dp, RoundedCornerShape(16.dp))
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(AccentRed),
@@ -751,10 +1015,10 @@ fun ProCameraScreen(
                                 imageVector = Icons.Default.Stop,
                                 contentDescription = "Stop",
                                 tint = Color.White,
-                                modifier = Modifier.size(26.dp)
+                                modifier = Modifier.size(24.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Stop & Save",
                             fontSize = 11.sp,
@@ -769,7 +1033,7 @@ fun ProCameraScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .clickable(onClick = onOpenGallery)
-                            .padding(8.dp)
+                            .padding(6.dp)
                             .testTag("camera_gallery_shortcut")
                     ) {
                         Box(
@@ -787,7 +1051,7 @@ fun ProCameraScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = "Projects",
                             fontSize = 11.sp,
@@ -799,7 +1063,7 @@ fun ProCameraScreen(
                     // Ready Mode: Center: Big Shutter / Record Button
                     Box(
                         modifier = Modifier
-                            .size(80.dp)
+                            .size(76.dp)
                             .shadow(12.dp, CircleShape, spotColor = MaterialTheme.colorScheme.primary)
                             .clip(CircleShape)
                             .background(Color.White)
@@ -809,7 +1073,7 @@ fun ProCameraScreen(
                     ) {
                         Box(
                             modifier = Modifier
-                                .size(64.dp)
+                                .size(60.dp)
                                 .clip(CircleShape)
                                 .background(
                                     if (uiState.captureMode == CaptureMode.PHOTO)
@@ -826,7 +1090,7 @@ fun ProCameraScreen(
                         modifier = Modifier
                             .clip(RoundedCornerShape(16.dp))
                             .clickable { viewModel.toggleFlash() }
-                            .padding(8.dp)
+                            .padding(6.dp)
                             .testTag("camera_flash_toggle")
                     ) {
                         Box(
@@ -841,10 +1105,10 @@ fun ProCameraScreen(
                                 imageVector = if (uiState.isFlashOn) Icons.Default.FlashOn else Icons.Default.Bolt,
                                 contentDescription = "Flash",
                                 tint = if (uiState.isFlashOn) Color.White else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
+                                modifier = Modifier.size(22.dp)
                             )
                         }
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(3.dp))
                         Text(
                             text = if (uiState.isFlashOn) "Torch On" else "Flash",
                             fontSize = 11.sp,
@@ -936,6 +1200,609 @@ fun ProCameraScreen(
 }
 
 @Composable
+private fun QuickAdjustTabs(
+    activePanel: String?,
+    isAudioEnabled: Boolean,
+    onSelectPanel: (String) -> Unit,
+    onToggleAudio: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 2.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        // Exposure Button
+        QuickModeChip(
+            icon = Icons.Default.WbSunny,
+            label = "Exposure",
+            isSelected = activePanel == "exposure",
+            modifier = Modifier.weight(1f),
+            onClick = { onSelectPanel("exposure") }
+        )
+
+        // Temperature Button
+        QuickModeChip(
+            icon = Icons.Default.Thermostat,
+            label = "Temp",
+            isSelected = activePanel == "temperature",
+            modifier = Modifier.weight(1f),
+            onClick = { onSelectPanel("temperature") }
+        )
+
+        // Zoom Button
+        QuickModeChip(
+            icon = Icons.Default.ZoomIn,
+            label = "Zoom",
+            isSelected = activePanel == "zoom",
+            modifier = Modifier.weight(1f),
+            onClick = { onSelectPanel("zoom") }
+        )
+
+        // Filters Button
+        QuickModeChip(
+            icon = Icons.Default.ColorLens,
+            label = "Filters",
+            isSelected = activePanel == "filters",
+            modifier = Modifier.weight(1f),
+            onClick = { onSelectPanel("filters") }
+        )
+
+        // Audio Mic Toggle Button
+        QuickModeChip(
+            icon = if (isAudioEnabled) Icons.Default.Mic else Icons.Default.MicOff,
+            label = if (isAudioEnabled) "Audio" else "Mute",
+            isSelected = false,
+            activeColor = if (isAudioEnabled) AccentGreen else AccentRed,
+            modifier = Modifier.weight(1f),
+            onClick = onToggleAudio
+        )
+    }
+}
+
+@Composable
+private fun QuickModeChip(
+    icon: ImageVector,
+    label: String,
+    isSelected: Boolean,
+    activeColor: Color? = null,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    val bgColor = when {
+        isSelected -> MaterialTheme.colorScheme.primary
+        activeColor != null -> activeColor.copy(alpha = 0.18f)
+        else -> MaterialTheme.colorScheme.surfaceVariant
+    }
+    val contentColor = when {
+        isSelected -> MaterialTheme.colorScheme.onPrimary
+        activeColor != null -> activeColor
+        else -> MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
+    Surface(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick)
+            .testTag("quick_tab_${label.lowercase()}"),
+        shape = RoundedCornerShape(12.dp),
+        color = bgColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 4.dp, vertical = 6.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = icon,
+                contentDescription = label,
+                tint = contentColor,
+                modifier = Modifier.size(13.dp)
+            )
+            Spacer(modifier = Modifier.width(3.dp))
+            Text(
+                text = label,
+                fontSize = 11.sp,
+                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                color = contentColor
+            )
+        }
+    }
+}
+
+@Composable
+private fun LiveExposureControlPanel(
+    exposureEv: Float,
+    onExposureChange: (Float) -> Unit,
+    onStepDown: () -> Unit,
+    onStepUp: () -> Unit,
+    onReset: () -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .testTag("live_exposure_panel"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.WbSunny,
+                        contentDescription = "Exposure",
+                        tint = AccentGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Exposure Brightness",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${if (exposureEv >= 0) "+" else ""}${"%.1f".format(exposureEv)} EV",
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onReset)
+                            .testTag("reset_exposure_btn"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = "0 EV",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = onStepDown,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = "Decrease EV",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                Slider(
+                    value = exposureEv,
+                    onValueChange = onExposureChange,
+                    valueRange = -4f..4f,
+                    steps = 15,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("exposure_slider"),
+                    colors = SliderDefaults.colors(
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                )
+
+                IconButton(
+                    onClick = onStepUp,
+                    modifier = Modifier
+                        .size(32.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Increase EV",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveTemperatureControlPanel(
+    currentKelvin: Int,
+    onKelvinChange: (Int) -> Unit,
+    onReset: () -> Unit
+) {
+    val tempLabel = when {
+        currentKelvin <= 2800 -> "Cold Ice ❄️"
+        currentKelvin <= 3600 -> "Tungsten 💡"
+        currentKelvin <= 4600 -> "Fluorescent 🏢"
+        currentKelvin <= 5800 -> "Daylight ☀️"
+        currentKelvin <= 7000 -> "Cloudy ⛅"
+        else -> "Golden Sunset 🔥"
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .testTag("live_temperature_panel"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Thermostat,
+                        contentDescription = "Color Temperature",
+                        tint = if (currentKelvin > 5500) Color(0xFFFF9800) else Color(0xFF00B4D8),
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Color Temperature (WB)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${currentKelvin}K ($tempLabel)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (currentKelvin > 5500) Color(0xFFFF9800) else Color(0xFF0096C7)
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(onClick = onReset)
+                            .testTag("reset_temperature_btn"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = "5500K",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+
+            // Temperature Slider
+            Slider(
+                value = currentKelvin.toFloat(),
+                onValueChange = { onKelvinChange(it.roundToInt()) },
+                valueRange = 2500f..8500f,
+                steps = 60,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("temperature_slider"),
+                colors = SliderDefaults.colors(
+                    thumbColor = if (currentKelvin > 5500) Color(0xFFFF9800) else Color(0xFF00B4D8),
+                    activeTrackColor = if (currentKelvin > 5500) Color(0xFFFFB74D) else Color(0xFF80D8FF),
+                    inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                )
+            )
+
+            // Preset Kelvin Chips
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val presets = listOf(
+                    2500 to "2500K ❄️",
+                    3200 to "3200K 💡",
+                    5500 to "5500K ☀️",
+                    6500 to "6500K ⛅",
+                    8000 to "8000K 🔥"
+                )
+                items(presets) { (k, label) ->
+                    val isSelected = abs(currentKelvin - k) < 150
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onKelvinChange(k) }
+                            .testTag("temp_preset_$k"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = label,
+                            fontSize = 10.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveZoomControlPanel(
+    zoomRatio: Float,
+    onZoomChange: (Float) -> Unit
+) {
+    val lensLabel = when {
+        zoomRatio <= 0.7f -> "Ultra-Wide (0.5x)"
+        zoomRatio <= 1.3f -> "Standard Wide (1.0x)"
+        zoomRatio <= 2.4f -> "2x Optical / Sensor Crop"
+        zoomRatio <= 3.5f -> "3x Pro Telephoto"
+        zoomRatio <= 6.0f -> "5x Super Telephoto"
+        else -> "10x Ultra Zoom"
+    }
+
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .testTag("live_zoom_panel"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.ZoomIn,
+                        contentDescription = "Zoom",
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Text(
+                        text = "Zoom Magnification",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = "${"%.1f".format(zoomRatio)}x ($lensLabel)",
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onZoomChange(1.0f) }
+                            .testTag("reset_zoom_btn"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = "1.0x",
+                            fontSize = 10.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp)
+                        )
+                    }
+                }
+            }
+
+            // Zoom Slider with Fine Controls
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                IconButton(
+                    onClick = { onZoomChange((zoomRatio - 0.5f).coerceAtLeast(0.5f)) },
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Remove,
+                        contentDescription = "Zoom Out",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+
+                Slider(
+                    value = zoomRatio,
+                    onValueChange = onZoomChange,
+                    valueRange = 0.5f..10.0f,
+                    steps = 95,
+                    modifier = Modifier
+                        .weight(1f)
+                        .testTag("zoom_slider"),
+                    colors = SliderDefaults.colors(
+                        thumbColor = MaterialTheme.colorScheme.primary,
+                        activeTrackColor = MaterialTheme.colorScheme.primary,
+                        inactiveTrackColor = MaterialTheme.colorScheme.surfaceVariant
+                    )
+                )
+
+                IconButton(
+                    onClick = { onZoomChange((zoomRatio + 0.5f).coerceAtMost(10.0f)) },
+                    modifier = Modifier
+                        .size(30.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.surfaceVariant)
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "Zoom In",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp)
+                    )
+                }
+            }
+
+            // Quick Preset Focal Length Chips
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                val focalPresets = listOf(
+                    0.5f to "0.5x (Ultra)",
+                    1.0f to "1.0x (Wide)",
+                    2.0f to "2.0x (Tele)",
+                    3.0f to "3.0x (Pro)",
+                    5.0f to "5.0x (Super)",
+                    10.0f to "10.0x (Max)"
+                )
+                items(focalPresets) { (z, lbl) ->
+                    val isSelected = abs(zoomRatio - z) < 0.15f
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { onZoomChange(z) }
+                            .testTag("zoom_chip_${lbl.take(4).trim()}"),
+                        shape = RoundedCornerShape(8.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Text(
+                            text = lbl,
+                            fontSize = 10.sp,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
+                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LiveFilterControlPanel(
+    selectedFilter: String,
+    onSelectFilter: (String) -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .testTag("live_filter_panel"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Text(
+                text = "Live Creative Filters & Color Grades",
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
+
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                items(com.example.creative.CreativeToolsData.filterPresets) { preset ->
+                    val isSelected = selectedFilter.equals(preset.name, ignoreCase = true)
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectFilter(preset.name) }
+                            .testTag("camera_filter_${preset.name}"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(12.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(preset.previewColorStart, preset.previewColorEnd)
+                                        )
+                                    )
+                            )
+                            Text(
+                                text = preset.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun CameraControlCard(
     icon: ImageVector,
     label: String,
@@ -945,25 +1812,25 @@ private fun CameraControlCard(
 ) {
     Surface(
         modifier = modifier
-            .shadow(2.dp, RoundedCornerShape(16.dp))
-            .clip(RoundedCornerShape(16.dp))
+            .shadow(2.dp, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
             .clickable(onClick = onClick)
             .testTag("control_card_${label.lowercase().replace(" ", "_")}"),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
-            modifier = Modifier.padding(vertical = 8.dp, horizontal = 4.dp)
+            modifier = Modifier.padding(vertical = 7.dp, horizontal = 3.dp)
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = label,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(18.dp)
+                modifier = Modifier.size(17.dp)
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(2.dp))
             Text(
                 text = label,
                 fontSize = 10.sp,

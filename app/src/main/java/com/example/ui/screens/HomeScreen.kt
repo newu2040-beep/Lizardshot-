@@ -35,6 +35,7 @@ import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.Movie
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Videocam
 import androidx.compose.material.icons.outlined.PhotoCamera
 import androidx.compose.material.icons.outlined.Videocam
@@ -64,7 +65,6 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.R
 import com.example.data.model.ProjectEntity
-import com.example.ui.components.FreeCrownBadge
 import com.example.ui.components.SegmentedModeTabs
 import com.example.ui.theme.LizardshotHeroGradient
 import com.example.ui.theme.LizardshotPrimaryGradient
@@ -130,7 +130,17 @@ fun HomeScreen(
                 color = MaterialTheme.colorScheme.onBackground
             )
 
-            FreeCrownBadge(onClick = onOpenSettings)
+            IconButton(
+                onClick = onOpenSettings,
+                modifier = Modifier.testTag("home_settings_top_btn")
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = "Settings",
+                    tint = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.size(24.dp)
+                )
+            }
         }
 
         // Mode Switcher (Video / Photo / Tools)
