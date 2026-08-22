@@ -33,11 +33,11 @@ data class CameraSettings(
     val pastelTheme: String = "lavender_glow",
     val hasCompletedOnboarding: Boolean = false,
     val selectedFilter: String = "None",
+    val selectedFrame: String = "None",
     val activeAspectRatio: String = "16:9"
 )
 
 class CameraSettingsDataStore(private val context: Context) {
-
     private object PreferencesKeys {
         val RESOLUTION = stringPreferencesKey("camera_resolution")
         val FRAME_RATE = intPreferencesKey("camera_frame_rate")
@@ -58,6 +58,7 @@ class CameraSettingsDataStore(private val context: Context) {
         val PASTEL_THEME = stringPreferencesKey("pastel_theme")
         val ONBOARDING_COMPLETED = booleanPreferencesKey("onboarding_completed")
         val SELECTED_FILTER = stringPreferencesKey("selected_filter")
+        val SELECTED_FRAME = stringPreferencesKey("selected_frame")
         val ASPECT_RATIO = stringPreferencesKey("aspect_ratio")
     }
 
@@ -82,6 +83,7 @@ class CameraSettingsDataStore(private val context: Context) {
             pastelTheme = preferences[PreferencesKeys.PASTEL_THEME] ?: "lavender_glow",
             hasCompletedOnboarding = preferences[PreferencesKeys.ONBOARDING_COMPLETED] ?: false,
             selectedFilter = preferences[PreferencesKeys.SELECTED_FILTER] ?: "None",
+            selectedFrame = preferences[PreferencesKeys.SELECTED_FRAME] ?: "None",
             activeAspectRatio = preferences[PreferencesKeys.ASPECT_RATIO] ?: "16:9"
         )
     }
@@ -160,6 +162,10 @@ class CameraSettingsDataStore(private val context: Context) {
 
     suspend fun updateFilter(filter: String) {
         context.dataStore.edit { it[PreferencesKeys.SELECTED_FILTER] = filter }
+    }
+    
+    suspend fun updateFrame(frame: String) {
+        context.dataStore.edit { it[PreferencesKeys.SELECTED_FRAME] = frame }
     }
 
     suspend fun updateAspectRatio(ratio: String) {

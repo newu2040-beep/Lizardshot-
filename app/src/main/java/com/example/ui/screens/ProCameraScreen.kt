@@ -119,6 +119,8 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import com.example.R
 import com.example.camera.rememberDeviceRollAngle
 import com.example.ui.components.SegmentedModeTabs
@@ -143,11 +145,34 @@ fun ProCameraScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
+    val hapticFeedback = LocalHapticFeedback.current
     val snackbarHostState = remember { SnackbarHostState() }
 
     var hasCameraPermission by remember { mutableStateOf(false) }
     var hasAudioPermission by remember { mutableStateOf(false) }
     var showRatioPicker by remember { mutableStateOf(false) }
+    var batteryLevel by remember { mutableStateOf(100) }
+    var currentTime by remember { mutableStateOf("") }
+
+    LaunchedEffect(Unit) {
+        val filter = android.content.IntentFilter(android.content.Intent.ACTION_BATTERY_CHANGED)
+        val receiver = object : android.content.BroadcastReceiver() {
+            override fun onReceive(context: android.content.Context, intent: android.content.Intent) {
+                val level = intent.getIntExtra(android.os.BatteryManager.EXTRA_LEVEL, -1)
+                val scale = intent.getIntExtra(android.os.BatteryManager.EXTRA_SCALE, -1)
+                if (level != -1 && scale != -1) {
+                    batteryLevel = (level * 100 / scale.toFloat()).toInt()
+                }
+            }
+        }
+        context.registerReceiver(receiver, filter)
+
+        while (true) {
+            val format = java.text.SimpleDateFormat("hh:mm a • MMM dd", java.util.Locale.getDefault())
+            currentTime = format.format(java.util.Date())
+            kotlinx.coroutines.delay(1000)
+        }
+    }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -505,6 +530,109 @@ fun ProCameraScreen(
                         }
                     }
 
+                    // Aesthetic Frames Overlay
+                    if (uiState.selectedFrame != "None") {
+                        val framePreset = com.example.creative.CreativeToolsData.framePresets.find {
+                            it.name.equals(uiState.selectedFrame, ignoreCase = true)
+                        }
+                        if (framePreset != null) {
+                            when (framePreset.type) {
+                                com.example.creative.FrameType.POLAROID -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .padding(bottom = 80.dp)
+                                            .border(16.dp, Color(0xFFF9F6F0))
+                                            .border(17.dp, Color(0xFFE6E2D8))
+                                    )
+                                }
+                                com.example.creative.FrameType.FILM_ROLL -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .border(24.dp, Color.Black)
+                                    ) {
+                                        // Film sprocket holes (simulated with dashed border / dots along edge)
+                                        Canvas(modifier = Modifier.fillMaxSize()) {
+                                            for (y in 20..size.height.toInt() step 50) {
+                                                drawRoundRect(color = Color.White.copy(alpha = 0.9f), topLeft = androidx.compose.ui.geometry.Offset(8.dp.toPx(), y.toFloat()), size = androidx.compose.ui.geometry.Size(8.dp.toPx(), 16.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                                                drawRoundRect(color = Color.White.copy(alpha = 0.9f), topLeft = androidx.compose.ui.geometry.Offset(size.width - 16.dp.toPx(), y.toFloat()), size = androidx.compose.ui.geometry.Size(8.dp.toPx(), 16.dp.toPx()), cornerRadius = androidx.compose.ui.geometry.CornerRadius(4.dp.toPx()))
+                                            }
+                                        }
+                                    }
+                                }
+                                com.example.creative.FrameType.CUTE_HEARTS -> {
+                                    Box(modifier = Modifier.fillMaxSize()) {
+                                        Canvas(modifier = Modifier.fillMaxSize()) {
+                                            // Top Left Heart
+                                            drawCircle(color = Color(0xFFFF7597).copy(alpha = 0.6f), radius = 20.dp.toPx(), center = androidx.compose.ui.geometry.Offset(40.dp.toPx(), 40.dp.toPx()))
+                                            // Top Right Heart
+                                            drawCircle(color = Color(0xFFFF7597).copy(alpha = 0.6f), radius = 15.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width - 40.dp.toPx(), 60.dp.toPx()))
+                                            // Bottom Left Heart
+                                            drawCircle(color = Color(0xFFFF7597).copy(alpha = 0.6f), radius = 25.dp.toPx(), center = androidx.compose.ui.geometry.Offset(50.dp.toPx(), size.height - 60.dp.toPx()))
+                                            // Bottom Right Heart
+                                            drawCircle(color = Color(0xFFFF7597).copy(alpha = 0.6f), radius = 18.dp.toPx(), center = androidx.compose.ui.geometry.Offset(size.width - 50.dp.toPx(), size.height - 80.dp.toPx()))
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .fillMaxSize()
+                                                .border(4.dp, Color(0xFFFF7597).copy(alpha = 0.4f), RoundedCornerShape(16.dp))
+                                        )
+                                    }
+                                }
+                                com.example.creative.FrameType.NEON_GLOW -> {
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .border(4.dp, Color(0xFFFF007F).copy(alpha = 0.8f))
+                                            .border(8.dp, Color(0xFF00F0FF).copy(alpha = 0.3f))
+                                    )
+                                }
+                                com.example.creative.FrameType.CINEMATIC_BARS -> {
+                                    Column(
+                                        modifier = Modifier.fillMaxSize(),
+                                        verticalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Box(modifier = Modifier.fillMaxWidth().weight(0.12f).background(Color.Black))
+                                        Spacer(modifier = Modifier.weight(0.76f))
+                                        Box(modifier = Modifier.fillMaxWidth().weight(0.12f).background(Color.Black))
+                                    }
+                                }
+                                else -> {}
+                            }
+                        }
+                    }
+
+                    // Battery and Time HUD
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = 10.dp),
+                        contentAlignment = Alignment.TopCenter
+                    ) {
+                        Surface(
+                            color = Color.Black.copy(alpha = 0.45f),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = if (batteryLevel > 20) "🔋" else "🪫",
+                                    fontSize = 12.sp
+                                )
+                                Text(
+                                    text = "$batteryLevel%  |  $currentTime",
+                                    fontSize = 10.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White
+                                )
+                            }
+                        }
+                    }
+
                     // Grid 3x3 Overlay
                     if (uiState.isGridOn) {
                         Canvas(modifier = Modifier.fillMaxSize()) {
@@ -838,6 +966,12 @@ fun ProCameraScreen(
                             onSelectFilter = { viewModel.setFilter(it) }
                         )
                     }
+                    "frames" -> {
+                        LiveFrameControlPanel(
+                            selectedFrame = uiState.selectedFrame,
+                            onSelectFrame = { viewModel.setFrame(it) }
+                        )
+                    }
                 }
             }
 
@@ -1067,7 +1201,10 @@ fun ProCameraScreen(
                             .shadow(12.dp, CircleShape, spotColor = MaterialTheme.colorScheme.primary)
                             .clip(CircleShape)
                             .background(Color.White)
-                            .clickable { viewModel.onShutterClicked(context) }
+                            .clickable {
+                                hapticFeedback.performHapticFeedback(HapticFeedbackType.LongPress)
+                                viewModel.onShutterClicked(context)
+                            }
                             .testTag("camera_shutter_button"),
                         contentAlignment = Alignment.Center
                     ) {
@@ -1206,58 +1343,74 @@ private fun QuickAdjustTabs(
     onSelectPanel: (String) -> Unit,
     onToggleAudio: () -> Unit
 ) {
-    Row(
+    androidx.compose.foundation.lazy.LazyRow(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 2.dp),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Exposure Button
-        QuickModeChip(
-            icon = Icons.Default.WbSunny,
-            label = "Exposure",
-            isSelected = activePanel == "exposure",
-            modifier = Modifier.weight(1f),
-            onClick = { onSelectPanel("exposure") }
-        )
-
-        // Temperature Button
-        QuickModeChip(
-            icon = Icons.Default.Thermostat,
-            label = "Temp",
-            isSelected = activePanel == "temperature",
-            modifier = Modifier.weight(1f),
-            onClick = { onSelectPanel("temperature") }
-        )
-
-        // Zoom Button
-        QuickModeChip(
-            icon = Icons.Default.ZoomIn,
-            label = "Zoom",
-            isSelected = activePanel == "zoom",
-            modifier = Modifier.weight(1f),
-            onClick = { onSelectPanel("zoom") }
-        )
-
-        // Filters Button
-        QuickModeChip(
-            icon = Icons.Default.ColorLens,
-            label = "Filters",
-            isSelected = activePanel == "filters",
-            modifier = Modifier.weight(1f),
-            onClick = { onSelectPanel("filters") }
-        )
-
-        // Audio Mic Toggle Button
-        QuickModeChip(
-            icon = if (isAudioEnabled) Icons.Default.Mic else Icons.Default.MicOff,
-            label = if (isAudioEnabled) "Audio" else "Mute",
-            isSelected = false,
-            activeColor = if (isAudioEnabled) AccentGreen else AccentRed,
-            modifier = Modifier.weight(1f),
-            onClick = onToggleAudio
-        )
+        item {
+            // Exposure Button
+            QuickModeChip(
+                icon = Icons.Default.WbSunny,
+                label = "Exposure",
+                isSelected = activePanel == "exposure",
+                modifier = Modifier.width(80.dp),
+                onClick = { onSelectPanel("exposure") }
+            )
+        }
+        item {
+            // Temperature Button
+            QuickModeChip(
+                icon = Icons.Default.Thermostat,
+                label = "Temp",
+                isSelected = activePanel == "temperature",
+                modifier = Modifier.width(70.dp),
+                onClick = { onSelectPanel("temperature") }
+            )
+        }
+        item {
+            // Zoom Button
+            QuickModeChip(
+                icon = Icons.Default.ZoomIn,
+                label = "Zoom",
+                isSelected = activePanel == "zoom",
+                modifier = Modifier.width(70.dp),
+                onClick = { onSelectPanel("zoom") }
+            )
+        }
+        item {
+            // Filters Button
+            QuickModeChip(
+                icon = Icons.Default.ColorLens,
+                label = "Filters",
+                isSelected = activePanel == "filters",
+                modifier = Modifier.width(80.dp),
+                onClick = { onSelectPanel("filters") }
+            )
+        }
+        item {
+            // Frames Button
+            QuickModeChip(
+                icon = Icons.Default.AspectRatio,
+                label = "Frames",
+                isSelected = activePanel == "frames",
+                modifier = Modifier.width(80.dp),
+                onClick = { onSelectPanel("frames") }
+            )
+        }
+        item {
+            // Audio Mic Toggle Button
+            QuickModeChip(
+                icon = if (isAudioEnabled) Icons.Default.Mic else Icons.Default.MicOff,
+                label = if (isAudioEnabled) "Audio" else "Mute",
+                isSelected = false,
+                activeColor = if (isAudioEnabled) AccentGreen else AccentRed,
+                modifier = Modifier.width(70.dp),
+                onClick = onToggleAudio
+            )
+        }
     }
 }
 
@@ -1270,6 +1423,7 @@ private fun QuickModeChip(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
     val bgColor = when {
         isSelected -> MaterialTheme.colorScheme.primary
         activeColor != null -> activeColor.copy(alpha = 0.18f)
@@ -1284,7 +1438,12 @@ private fun QuickModeChip(
     Surface(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .clickable(onClick = onClick)
+            .clickable {
+                if (!isSelected) {
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                }
+                onClick()
+            }
             .testTag("quick_tab_${label.lowercase()}"),
         shape = RoundedCornerShape(12.dp),
         color = bgColor
@@ -1497,6 +1656,12 @@ private fun LiveTemperatureControlPanel(
                         fontWeight = FontWeight.Bold,
                         color = if (currentKelvin > 5500) Color(0xFFFF9800) else Color(0xFF0096C7)
                     )
+                    Text(
+                        text = "Preview Only",
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.error
+                    )
                     Surface(
                         modifier = Modifier
                             .clip(RoundedCornerShape(8.dp))
@@ -1515,6 +1680,13 @@ private fun LiveTemperatureControlPanel(
                     }
                 }
             }
+            
+            Text(
+                text = "Note: Applied to live viewfinder and photos only. Hardware video encoding passes require external plugins.",
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 11.sp
+            )
 
             // Temperature Slider
             Slider(
@@ -1752,11 +1924,30 @@ private fun LiveFilterControlPanel(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Live Creative Filters & Color Grades",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Preview Only",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            
             Text(
-                text = "Live Creative Filters & Color Grades",
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
+                text = "Note: Applied to live viewfinder and photos only. Hardware video encoding passes require external plugins.",
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 11.sp
             )
 
             LazyRow(
@@ -1843,6 +2034,82 @@ private fun CameraControlCard(
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
+        }
+    }
+}
+
+@Composable
+private fun LiveFrameControlPanel(
+    selectedFrame: String,
+    onSelectFrame: (String) -> Unit
+) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .shadow(4.dp, RoundedCornerShape(16.dp))
+            .testTag("live_frame_panel"),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "Aesthetic Frames & Borders",
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+                Text(
+                    text = "Preview Only",
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+            
+            Text(
+                text = "Note: Applied to live viewfinder and photos only.",
+                fontSize = 9.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 11.sp
+            )
+
+            androidx.compose.foundation.lazy.LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                items(com.example.creative.CreativeToolsData.framePresets) { preset ->
+                    val isSelected = selectedFrame.equals(preset.name, ignoreCase = true)
+                    Surface(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectFrame(preset.name) }
+                            .testTag("camera_frame_${preset.name}"),
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant
+                    ) {
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+                        ) {
+                            Text(
+                                text = preset.label,
+                                fontSize = 11.sp,
+                                fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

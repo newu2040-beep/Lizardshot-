@@ -34,7 +34,26 @@ data class VideoEffect(
     val isEnabled: Boolean = false
 )
 
+data class FramePreset(
+    val name: String,
+    val label: String,
+    val description: String,
+    val type: FrameType
+)
+
+enum class FrameType {
+    NONE, POLAROID, FILM_ROLL, CUTE_HEARTS, NEON_GLOW, CINEMATIC_BARS
+}
+
 object CreativeToolsData {
+    val framePresets = listOf(
+        FramePreset("None", "None", "No overlay frame", FrameType.NONE),
+        FramePreset("Polaroid", "Polaroid", "Vintage instant camera frame", FrameType.POLAROID),
+        FramePreset("FilmRoll", "Film Roll", "Analog 35mm film borders", FrameType.FILM_ROLL),
+        FramePreset("CuteHearts", "Cute Hearts", "Kawaii pastel hearts overlay", FrameType.CUTE_HEARTS),
+        FramePreset("NeonGlow", "Neon Glow", "Cyberpunk neon border glow", FrameType.NEON_GLOW),
+        FramePreset("CinematicBars", "Cinematic", "Widescreen letterbox bars", FrameType.CINEMATIC_BARS)
+    )
 
     val templates = listOf(
         VideoTemplate(

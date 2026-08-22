@@ -84,6 +84,7 @@ data class CameraUiState(
     val lensFacing: Int = CameraSelector.LENS_FACING_BACK,
     val timerDuration: Int = 0, // 0 = off, 3, 5, 10
     val selectedFilter: String = "None",
+    val selectedFrame: String = "None",
     val aspectRatio: String = "16:9",
     val statusMessage: String? = null,
     val hardwareWarning: String? = null,
@@ -149,6 +150,7 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
                     hdrVideoEnabled = settings.hdrVideoEnabled,
                     timerDuration = settings.timerDurationSeconds,
                     selectedFilter = settings.selectedFilter,
+                    selectedFrame = settings.selectedFrame,
                     aspectRatio = settings.activeAspectRatio
                 )
             }
@@ -342,6 +344,11 @@ class CameraViewModel(application: Application) : AndroidViewModel(application) 
     fun setFilter(filterName: String) {
         _uiState.value = _uiState.value.copy(selectedFilter = filterName)
         viewModelScope.launch { settingsDataStore.updateFilter(filterName) }
+    }
+
+    fun setFrame(frameName: String) {
+        _uiState.value = _uiState.value.copy(selectedFrame = frameName)
+        viewModelScope.launch { settingsDataStore.updateFrame(frameName) }
     }
 
     fun setAspectRatio(ratio: String) {

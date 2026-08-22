@@ -79,7 +79,8 @@ fun HomeScreen(
     onOpenTools: () -> Unit,
     onOpenProjects: () -> Unit,
     onProjectClick: (ProjectEntity) -> Unit,
-    onOpenSettings: () -> Unit
+    onOpenSettings: () -> Unit,
+    onOpenDrawer: () -> Unit = {}
 ) {
     val scrollState = rememberScrollState()
 
@@ -112,7 +113,7 @@ fun HomeScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             IconButton(
-                onClick = onOpenSettings,
+                onClick = onOpenDrawer,
                 modifier = Modifier.testTag("home_menu_btn")
             ) {
                 Icon(

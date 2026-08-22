@@ -1,5 +1,7 @@
 package com.example.ui.components
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -82,6 +84,7 @@ fun SegmentedModeTabs(
     onTabSelected: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val haptic = LocalHapticFeedback.current
     Surface(
         modifier = modifier
             .fillMaxWidth()
@@ -105,7 +108,12 @@ fun SegmentedModeTabs(
                         .background(
                             if (isSelected) MaterialTheme.colorScheme.surface else Color.Transparent
                         )
-                        .clickable { onTabSelected(tabTitle) }
+                        .clickable { 
+                            if (!isSelected) {
+                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                onTabSelected(tabTitle)
+                            }
+                        }
                         .padding(horizontal = 8.dp)
                         .testTag("tab_$tabTitle"),
                     contentAlignment = Alignment.Center
